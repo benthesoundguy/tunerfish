@@ -1,0 +1,511 @@
+:root {
+  --bg: #14161c;
+  --card: #1e2129;
+  --line: #2e323d;
+  --text: #eef0f4;
+  --muted: #9aa1ae;
+  --accent: #5b8cff;
+  --good: #3ddc84;
+  --warn: #ffb547;
+  --bad: #ff6b6b;
+  --radius: 16px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 14px)
+    calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 14px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+h1 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.05rem;
+  margin: 0 0 4px;
+}
+
+a {
+  color: var(--accent);
+}
+
+svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.gap {
+  gap: 10px;
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.label {
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.msg {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.msg.error {
+  color: var(--bad);
+}
+
+/* ---- buttons ---- */
+
+button,
+.btn,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn,
+.big,
+.step,
+.round,
+.icon-btn {
+  border: 1px solid var(--line);
+  background: #282c36;
+  border-radius: 12px;
+  min-height: 48px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.btn {
+  flex: 1;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn.ghost {
+  background: transparent;
+}
+
+.btn.wide {
+  width: 100%;
+}
+
+.big {
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.primary.on {
+  background: #343946;
+  border-color: var(--line);
+}
+
+.icon-btn {
+  width: 48px;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+}
+
+.step {
+  width: 48px;
+  padding: 0;
+  font-size: 1.4rem;
+  flex: none;
+}
+
+.link {
+  background: none;
+  border: none;
+  padding: 8px 0;
+  min-height: 44px;
+  color: var(--accent);
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.transport {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 22px;
+}
+
+.round {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.round.play {
+  width: 72px;
+  height: 72px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.round.play svg {
+  width: 34px;
+  height: 34px;
+}
+
+/* ---- inputs ---- */
+
+select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #282c36;
+  font-size: 16px; /* 16px or larger stops iPhone zooming in on tap */
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: transparent;
+  margin: 0;
+  touch-action: pan-y;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid #fff;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid #fff;
+}
+
+input[type="range"]:disabled {
+  opacity: 0.4;
+}
+
+output {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- tuner ---- */
+
+.note-wrap {
+  text-align: center;
+  min-height: clamp(88px, 17dvh, 124px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.note {
+  font-size: clamp(3.4rem, 11dvh, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.15s, opacity 0.3s;
+}
+
+.note.idle,
+.note.stale {
+  opacity: 0.35;
+}
+
+.note.good {
+  color: var(--good);
+}
+
+.note.near {
+  color: var(--warn);
+}
+
+.note.off {
+  color: var(--bad);
+}
+
+.cents {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 1.05rem;
+  min-height: 1.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  position: relative;
+  height: 44px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #3a2226, #2a2d36 35%, #2a2d36 65%, #3a2226);
+  overflow: hidden;
+}
+
+.zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(61, 220, 132, 0.22);
+  border-left: 1px solid rgba(61, 220, 132, 0.5);
+  border-right: 1px solid rgba(61, 220, 132, 0.5);
+}
+
+.tick {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.needle {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 50%;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: var(--muted);
+  opacity: 0;
+  transition: left 0.08s linear, background 0.15s, opacity 0.3s;
+}
+
+.needle.live {
+  opacity: 1;
+}
+
+.needle.good {
+  background: var(--good);
+}
+
+.needle.near {
+  background: var(--warn);
+}
+
+.needle.off {
+  background: var(--bad);
+}
+
+.scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-top: -8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.level > div {
+  height: 100%;
+  width: 0;
+  background: var(--good);
+  opacity: 0.7;
+  transition: width 0.08s linear;
+}
+
+/* ---- settings ---- */
+
+dialog {
+  width: min(520px, 100vw);
+  max-width: 100vw;
+  max-height: 92dvh;
+  margin: auto auto 0;
+  border: 1px solid var(--line);
+  border-radius: 20px 20px 0 0;
+  background: var(--card);
+  color: var(--text);
+  padding: 16px calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 20px)
+    calc(env(safe-area-inset-left) + 18px);
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+#number-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 8px 0 18px;
+}
+
+.help {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.toggle {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 18px;
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 24px;
+  height: 24px;
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.credits {
+  padding: 0 4px;
+  line-height: 1.5;
+}
+
+@media (min-width: 560px) {
+  dialog {
+    margin: auto;
+    border-radius: 20px;
+  }
+}
+
+/* Short screens (original iPhone SE and friends): tighten up so the tuner
+   and the play button still share the first screen. */
+@media (max-height: 620px) {
+  #app {
+    gap: 10px;
+  }
+  .top {
+    min-height: 44px;
+  }
+  .card {
+    padding: 12px;
+    gap: 10px;
+  }
+  .big {
+    min-height: 50px;
+  }
+  .round.play {
+    width: 64px;
+    height: 64px;
+  }
+}

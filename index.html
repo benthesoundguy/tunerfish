@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14161c" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="A tuner for your voice, plus a MIDI warmup player." />
+    <title>Vocal Trainer</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <main id="app">
+      <header class="top">
+        <h1>Vocal Trainer</h1>
+        <button id="open-settings" class="icon-btn" type="button" aria-label="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+        </button>
+      </header>
+
+      <section class="card tuner" aria-label="Tuner">
+        <div class="note-wrap" aria-live="polite">
+          <div id="note" class="note idle">&ndash;</div>
+          <div id="cents" class="cents">Tap Start, then sing a note</div>
+        </div>
+        <div class="meter" aria-hidden="true">
+          <div class="zone" id="zone"></div>
+          <div class="tick"></div>
+          <div class="needle" id="needle"></div>
+          <div class="level" title="Mic level"><div id="level"></div></div>
+        </div>
+        <div class="scale"><span aria-hidden="true">Flat</span><span id="hz">&ndash; Hz</span><span aria-hidden="true">Sharp</span></div>
+        <button id="mic" class="big primary" type="button">Start tuner</button>
+        <p id="mic-msg" class="msg" hidden></p>
+      </section>
+
+      <section class="card" aria-label="Warmup">
+        <h2>Warmup</h2>
+        <div class="field">
+          <input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Playback position" />
+          <div class="row between small muted"><span id="pos">0:00</span><span id="dur">0:00</span></div>
+        </div>
+
+        <div class="transport">
+          <button id="back" class="round" type="button" aria-label="Back 5 seconds">&minus;5s</button>
+          <button id="play" class="round play" type="button" aria-label="Play">
+            <svg id="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            <svg id="icon-pause" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 5h4v14H6zm8 0h4v14h-4z" /></svg>
+          </button>
+          <button id="fwd" class="round" type="button" aria-label="Forward 5 seconds">+5s</button>
+        </div>
+
+        <label class="field">
+          <span class="label">Warmup</span>
+          <select id="warmup"></select>
+        </label>
+        <div class="row gap">
+          <label class="btn" for="file">Upload MIDI</label>
+          <input id="file" type="file" accept=".mid,.midi,.kar,audio/midi,audio/x-midi,audio/mid" multiple hidden />
+          <button id="remove" class="btn ghost" type="button">Remove</button>
+        </div>
+        <p id="warmup-msg" class="msg" hidden></p>
+
+        <label class="field">
+          <span class="label">Instrument</span>
+          <select id="instrument"></select>
+        </label>
+
+        <div class="field">
+          <div class="row between"><span class="label">Tempo</span><span><output id="bpm-out">120</output> BPM</span></div>
+          <div class="row gap">
+            <button id="bpm-down" class="step" type="button" aria-label="Slower">&minus;</button>
+            <input id="bpm" type="range" min="20" max="300" step="1" value="120" aria-label="Tempo" />
+            <button id="bpm-up" class="step" type="button" aria-label="Faster">+</button>
+          </div>
+          <button id="bpm-reset" class="link" type="button">Back to the file's tempo (<span id="bpm-file">120</span> BPM)</button>
+        </div>
+
+        <label class="field">
+          <div class="row between"><span class="label">Volume</span><output id="vol-out">80%</output></div>
+          <input id="volume" type="range" min="0" max="100" step="1" value="80" />
+        </label>
+      </section>
+
+      <footer class="credits small muted">
+        Piano: <a href="https://github.com/Tonejs/audio/tree/master/salamander" target="_blank" rel="noopener">Salamander Grand Piano</a>
+        by Alexander Holm. Other instruments:
+        <a href="https://github.com/nbrosowsky/tonejs-instruments" target="_blank" rel="noopener">tonejs-instruments</a>
+        by Nicholas Brosowsky. Both under
+        <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>.
+        Pitch detection by <a href="https://github.com/ianprime0509/pitchy" target="_blank" rel="noopener">pitchy</a>.
+      </footer>
+    </main>
+
+    <dialog id="settings" aria-label="Settings">
+      <div class="row between">
+        <h2>Settings</h2>
+        <button id="close-settings" class="icon-btn" type="button" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z" /></svg>
+        </button>
+      </div>
+      <div id="number-settings"></div>
+      <label class="toggle">
+        <input id="echo" type="checkbox" />
+        <span>
+          <span class="label">Echo cancellation</span>
+          <span class="help">Keeps the tuner from hearing the warmup through the phone's own speaker. Turn it off with headphones if held notes sound choppy.</span>
+        </span>
+      </label>
+      <button id="reset-settings" class="btn ghost wide" type="button">Reset tuner settings</button>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

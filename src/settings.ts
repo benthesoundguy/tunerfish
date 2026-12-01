@@ -1,0 +1,130 @@
+// Every number that shapes what the singer gets lives here, with its default,
+// limits and the help text shown in the Settings panel.
+
+export interface Settings {
+  /** Reference pitch for A4 in Hz. Moves both the tuner and warmup playback. */
+  a4: number;
+  /** How many cents either side of the note still counts as in tune. */
+  tolerance: number;
+  /** How many recent readings are averaged (median) before showing. */
+  smoothing: number;
+  /** Quietest input (dB) the tuner reacts to. */
+  minLevelDb: number;
+  /** How sure the detector must be (0 to 1) before showing a note. */
+  clarity: number;
+  /** Ask the phone to cancel its own speaker sound from the mic. */
+  echoCancel: boolean;
+  /** Warmup instrument id (see instruments.ts). */
+  instrument: string;
+  /** Warmup volume, 0 to 1. */
+  volume: number;
+}
+
+export const DEFAULTS: Settings = {
+  a4: 440,
+  tolerance: 10,
+  smoothing: 5,
+  minLevelDb: -50,
+  clarity: 0.9,
+  echoCancel: true,
+  instrument: "piano",
+  volume: 0.8,
+};
+
+export interface NumberSpec {
+  key: "a4" | "tolerance" | "smoothing" | "minLevelDb" | "clarity";
+  label: string;
+  help: string;
+  min: number;
+  max: number;
+  step: number;
+  unit: string;
+}
+
+export const NUMBER_SPECS: NumberSpec[] = [
+  {
+    key: "a4",
+    label: "Reference pitch (A4)",
+    help: "Standard is 440. Change it to match a piano or choir tuned higher or lower. Warmups follow it too.",
+    min: 415,
+    max: 466,
+    step: 1,
+    unit: "Hz",
+  },
+  {
+    key: "tolerance",
+    label: "In-tune range",
+    help: "How close counts as in tune, in cents either side (100 cents is a half step). Smaller is stricter.",
+    min: 1,
+    max: 50,
+    step: 1,
+    unit: "cents",
+  },
+  {
+    key: "smoothing",
+    label: "Steadiness",
+    help: "How many readings get blended before the needle moves. Higher is calmer but a little slower.",
+    min: 1,
+    max: 15,
+    step: 1,
+    unit: "readings",
+  },
+  {
+    key: "minLevelDb",
+    label: "Mic sensitivity",
+    help: "The quietest sound the tuner listens to. Lower hears softer singing; raise it if room noise shows up as notes.",
+    min: -80,
+    max: -20,
+    step: 1,
+    unit: "dB",
+  },
+  {
+    key: "clarity",
+    label: "Pitch certainty",
+    help: "How sure the detector must be before it shows a note. Lower shows breathy notes; higher ignores more noise.",
+    min: 0.5,
+    max: 0.99,
+    step: 0.01,
+    unit: "",
+  },
+];
+
+export const STORAGE_KEY = "vocal-trainer.settings.v1";
+
+type Reader = Pick<Storage, "getItem">;
+type Writer = Pick<Storage, "setItem">;
+
+function clampNum(v: unknown, spec: NumberSpec, fallback: number): number {
+  // null, blank and missing are "not set", not zero.
+  if (v === null || v === undefined || v === "") return fallback;
+  const n = typeof v === "number" ? v : Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(spec.max, Math.max(spec.min, n));
+}
+
+/** Read saved settings, fixing anything missing or out of range. */
+export function loadSettings(storage: Reader | null = globalThis.localStorage ?? null): Settings {
+  let saved: Record<string, unknown> = {};
+  try {
+    const raw = storage?.getItem(STORAGE_KEY);
+    if (raw) saved = JSON.parse(raw) ?? {};
+  } catch {
+    saved = {};
+  }
+  const out: Settings = { ...DEFAULTS };
+  for (const spec of NUMBER_SPECS) out[spec.key] = clampNum(saved[spec.key], spec, DEFAULTS[spec.key]);
+  out.smoothing = Math.round(out.smoothing);
+  if (typeof saved.echoCancel === "boolean") out.echoCancel = saved.echoCancel;
+  if (typeof saved.instrument === "string" && saved.instrument) out.instrument = saved.instrument;
+  const vol = Number(saved.volume);
+  if (saved.volume !== undefined && Number.isFinite(vol)) out.volume = Math.min(1, Math.max(0, vol));
+  return out;
+}
+
+export function saveSettings(s: Settings, storage: Writer | null = globalThis.localStorage ?? null): void {
+  try {
+    storage?.setItem(STORAGE_KEY, JSON.stringify(s));
+  } catch {
+    // Private browsing can refuse storage; the app still works for this visit.
+  }
+}
