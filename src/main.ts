@@ -10,6 +10,7 @@ import { parseWarmup, warmupNameFromFile } from "./warmup";
 import { addWarmup, getWarmupData, listWarmups, removeWarmup } from "./store";
 import { clamp, formatTime } from "./transport";
 import { inTune, prettyName } from "./pitch";
+import { Knob } from "./knob";
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -408,6 +409,39 @@ function frame(): void {
   requestAnimationFrame(frame);
 }
 
+// ---------- smoothness knob ----------
+
+const smoothSpec = NUMBER_SPECS.find((s) => s.key === "smoothing");
+if (!smoothSpec) throw new Error("missing smoothing spec");
+
+function smoothWord(v: number): string {
+  if (v <= 3) return "Raw";
+  if (v <= 8) return "Quick";
+  if (v <= 13) return "Steady";
+  if (v <= 17) return "Balanced";
+  if (v <= 23) return "Smooth";
+  return "Glassy";
+}
+
+const smoothKnob = new Knob($("smooth-knob"), {
+  min: smoothSpec.min,
+  max: smoothSpec.max,
+  step: smoothSpec.step,
+  home: DEFAULTS.smoothing,
+  value: settings.smoothing,
+  label: "Smooth",
+  name: "Smoothness",
+  describe: (v) => [
+    `${v} ${v === 1 ? "reading" : "readings"}`,
+    v === DEFAULTS.smoothing ? `${smoothWord(v)} \u00b7 default` : smoothWord(v),
+  ],
+  // The tuner reads this every frame, so the needle changes feel as you turn.
+  onInput: (v) => {
+    settings.smoothing = v;
+    saveSettings(settings);
+  },
+});
+
 // ---------- settings panel ----------
 
 const dialog = $<HTMLDialogElement>("settings");
@@ -421,6 +455,7 @@ function fmt(v: number, step: number, unit: string): string {
 }
 
 for (const spec of NUMBER_SPECS) {
+  if (spec.onMainScreen) continue; // lives on the front screen
   const wrap = document.createElement("label");
   wrap.className = "field";
   const head = document.createElement("div");
@@ -476,6 +511,7 @@ echo.addEventListener("change", () => {
 $("reset-settings").addEventListener("click", () => {
   for (const spec of NUMBER_SPECS) settings[spec.key] = DEFAULTS[spec.key];
   settings.echoCancel = DEFAULTS.echoCancel;
+  smoothKnob.set(settings.smoothing);
   drawSettings();
   applySettings();
   void tuner.restart();

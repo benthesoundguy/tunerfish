@@ -3,7 +3,7 @@ import * as Tone from "tone";
 import { FFT_SIZE, PitchAnalyser, type Frame } from "./analysis";
 import type { Settings } from "./settings";
 
-export type TunerSettings = Pick<Settings, "a4" | "smoothing" | "minLevelDb" | "clarity" | "echoCancel">;
+export type TunerSettings = Pick<Settings, "a4" | "smoothing" | "minLevelDb" | "echoCancel">;
 
 export class Tuner {
   private stream: MediaStream | null = null;

@@ -51,24 +51,119 @@ export function levelDb(buf: Float32Array): number {
   return rms > 0 ? 20 * Math.log10(rms) : -Infinity;
 }
 
+export type Blend = "median" | "trimmed" | "mean" | "hann" | "midrange" | "midquantile";
+
+export interface SmootherTuning {
+  /** How the window of readings is blended into one. */
+  blend: Blend;
+  /** Jump straight to a new note instead of dragging the old readings along. */
+  snap: boolean;
+  /** How far (semitones) a reading must land from the current one to count as a new note. */
+  snapJump: number;
+  /** How many readings in a row must agree before the new note takes over. */
+  snapConfirm: number;
+  /** How closely (semitones, highest minus lowest) those readings must agree. */
+  snapAgree: number;
+}
+
+/** Picked by scripts/simulate.ts; results in docs/tuner-simulation.md. */
+export const SMOOTHER_TUNING: SmootherTuning = {
+  blend: "midquantile",
+  snap: true,
+  snapJump: 0.6,
+  snapConfirm: 4,
+  snapAgree: 0.25,
+};
+
 /**
- * Median of the last few readings, in note space, so one stray frame
- * (a consonant, an octave slip) doesn't throw the needle around.
+ * Blends the last `size` readings, in note space, so vibrato, a consonant or an
+ * octave slip doesn't throw the needle around. A held note gets the full
+ * window; a real move to a new note is spotted after a few agreeing readings
+ * and the window restarts there, so a big window stays calm without lagging.
  */
 export class Smoother {
   private values: number[] = [];
-  constructor(public size = 5) {}
+  private pending: number[] = [];
+  readonly tuning: SmootherTuning;
+
+  constructor(
+    public size = 15,
+    tuning: Partial<SmootherTuning> = {},
+  ) {
+    this.tuning = { ...SMOOTHER_TUNING, ...tuning };
+  }
+
+  get holding(): boolean {
+    return this.values.length > 0;
+  }
+
+  /** The blended reading right now, as a fractional MIDI note. */
+  center(): number {
+    const v = this.values;
+    if (!v.length) return NaN;
+    const blend = this.tuning.blend;
+    if (blend === "mean") return v.reduce((a, b) => a + b, 0) / v.length;
+    if (blend === "hann") {
+      // Weighted toward the middle of the window: a gentler filter than a
+      // flat average, with much less ripple left over from vibrato.
+      let sum = 0;
+      let w = 0;
+      for (let k = 0; k < v.length; k++) {
+        const wk = Math.sin((Math.PI * (k + 0.5)) / v.length) ** 2;
+        sum += wk * v[k];
+        w += wk;
+      }
+      return sum / w;
+    }
+    const sorted = [...v].sort((a, b) => a - b);
+    if (this.tuning.blend === "median") {
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    }
+    if (blend === "midrange") return (sorted[0] + sorted[sorted.length - 1]) / 2;
+    if (blend === "midquantile") {
+      // Halfway between the 15% and 85% marks: the middle of the vibrato's
+      // swing, whatever point of the cycle the window happens to start on.
+      const q = (f: number) => sorted[Math.min(sorted.length - 1, Math.round(f * (sorted.length - 1)))];
+      return (q(0.15) + q(0.85)) / 2;
+    }
+    // Trimmed mean: drop the top and bottom quarter, average the middle.
+    // Shrugs off stray readings like a median, but glides instead of stepping.
+    const cut = Math.floor(sorted.length / 4);
+    const mid = sorted.slice(cut, sorted.length - cut);
+    return mid.reduce((a, b) => a + b, 0) / mid.length;
+  }
+
+  /** Add a reading (fractional MIDI note) and get the blended one back. */
+  pushMidi(m: number): number {
+    const t = this.tuning;
+    if (t.snap && this.values.length) {
+      if (Math.abs(m - this.center()) > t.snapJump) {
+        this.pending.push(m);
+        if (this.pending.length > t.snapConfirm) this.pending.shift();
+        if (this.pending.length >= t.snapConfirm && spread(this.pending) <= t.snapAgree) {
+          this.values = this.pending;
+          this.pending = [];
+        }
+        return this.center();
+      }
+      this.pending = [];
+    }
+    this.values.push(m);
+    while (this.values.length > Math.max(1, Math.round(this.size))) this.values.shift();
+    return this.center();
+  }
 
   push(freq: number, a4 = 440): number {
-    this.values.push(freqToMidi(freq, a4));
-    while (this.values.length > Math.max(1, this.size)) this.values.shift();
-    const sorted = [...this.values].sort((a, b) => a - b);
-    const mid = Math.floor(sorted.length / 2);
-    const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-    return midiToFreq(median, a4);
+    return midiToFreq(this.pushMidi(freqToMidi(freq, a4)), a4);
   }
 
   reset(): void {
     this.values = [];
+    this.pending = [];
   }
+}
+
+function spread(v: number[]): number {
+  return Math.max(...v) - Math.min(...v);
 }

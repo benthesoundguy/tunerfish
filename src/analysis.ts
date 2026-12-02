@@ -8,7 +8,16 @@
 // an autocorrelation (computed with FFTs), which is the fundamental, the
 // note you're actually singing.
 import { PitchDetector } from "pitchy";
-import { levelDb, readPitch, Smoother, type Reading } from "./pitch";
+import {
+  freqToMidi,
+  levelDb,
+  midiToFreq,
+  readPitch,
+  Smoother,
+  SMOOTHER_TUNING,
+  type Reading,
+  type SmootherTuning,
+} from "./pitch";
 import type { Settings } from "./settings";
 
 export const FFT_SIZE = 2048; // about 43 ms at 48 kHz: long enough for a low bass note
@@ -23,17 +32,38 @@ export interface Frame {
   level: number;
 }
 
-export type AnalysisSettings = Pick<Settings, "a4" | "smoothing" | "minLevelDb" | "clarity">;
+export type AnalysisSettings = Pick<Settings, "a4" | "smoothing" | "minLevelDb">;
+
+export interface AnalysisTuning extends SmootherTuning {
+  /** Detector confidence (0 to 1) needed before a brand-new note shows. */
+  clarityStart: number;
+  /** Lower confidence accepted while a note is showing and the reading stays near it. */
+  clarityHold: number;
+}
+
+/**
+ * Fixed by simulation (scripts/simulate.ts, results in docs/tuner-simulation.md),
+ * not a setting: there's one best answer, so the singer never has to find it.
+ */
+export const ANALYSIS_TUNING: AnalysisTuning = {
+  ...SMOOTHER_TUNING,
+  clarityStart: 0.95,
+  clarityHold: 0.6,
+};
 
 export class PitchAnalyser {
   private readonly detector: PitchDetector<Float32Array>;
-  private readonly smoother = new Smoother(5);
+  private readonly smoother: Smoother;
   private misses = 0;
+  readonly tuning: AnalysisTuning;
 
   constructor(
     public settings: AnalysisSettings,
     readonly size = FFT_SIZE,
+    tuning: Partial<AnalysisTuning> = {},
   ) {
+    this.tuning = { ...ANALYSIS_TUNING, ...tuning };
+    this.smoother = new Smoother(settings.smoothing, this.tuning);
     this.detector = PitchDetector.forFloat32Array(size);
   }
 
@@ -42,15 +72,32 @@ export class PitchAnalyser {
     this.misses = 0;
   }
 
-  analyse(buf: Float32Array, sampleRate: number): Frame {
-    const s = this.settings;
-    this.smoother.size = Math.round(s.smoothing);
+  /** Raw detector output for one buffer: [Hz, clarity 0 to 1, level dB]. */
+  detect(buf: Float32Array, sampleRate: number): [number, number, number] {
     const level = levelDb(buf);
+    if (level < this.settings.minLevelDb) return [0, 0, level];
+    const [pitch, clarity] = this.detector.findPitch(buf, sampleRate);
+    return [pitch, clarity, level];
+  }
+
+  analyse(buf: Float32Array, sampleRate: number): Frame {
+    const [pitch, clarity, level] = this.detect(buf, sampleRate);
+    return this.take(pitch, clarity, level);
+  }
+
+  /** Everything after the detector, split out so the simulation can replay it. */
+  take(pitch: number, clarity: number, level: number): Frame {
+    const s = this.settings;
+    const t = this.tuning;
+    this.smoother.size = Math.round(s.smoothing);
     let reading: Reading | null = null;
-    if (level >= s.minLevelDb) {
-      const [pitch, clarity] = this.detector.findPitch(buf, sampleRate);
-      if (clarity >= s.clarity && pitch >= MIN_HZ && pitch <= MAX_HZ) {
-        reading = readPitch(this.smoother.push(pitch, s.a4), s.a4);
+    if (level >= s.minLevelDb && pitch >= MIN_HZ && pitch <= MAX_HZ) {
+      const m = freqToMidi(pitch, s.a4);
+      // Once a note is showing, a slightly breathier reading of that same note
+      // still counts; a new note has to be clear before it appears.
+      const near = this.smoother.holding && Math.abs(m - this.smoother.center()) <= t.snapJump;
+      if (clarity >= (near ? t.clarityHold : t.clarityStart)) {
+        reading = readPitch(midiToFreq(this.smoother.pushMidi(m), s.a4), s.a4);
       }
     }
     if (reading) this.misses = 0;

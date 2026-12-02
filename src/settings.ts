@@ -6,12 +6,10 @@ export interface Settings {
   a4: number;
   /** How many cents either side of the note still counts as in tune. */
   tolerance: number;
-  /** How many recent readings are averaged (median) before showing. */
+  /** Smoothness: how many recent readings are blended before showing. */
   smoothing: number;
   /** Quietest input (dB) the tuner reacts to. */
   minLevelDb: number;
-  /** How sure the detector must be (0 to 1) before showing a note. */
-  clarity: number;
   /** Ask the phone to cancel its own speaker sound from the mic. */
   echoCancel: boolean;
   /** Warmup instrument id (see instruments.ts). */
@@ -23,16 +21,17 @@ export interface Settings {
 export const DEFAULTS: Settings = {
   a4: 440,
   tolerance: 10,
-  smoothing: 5,
+  smoothing: 15,
   minLevelDb: -50,
-  clarity: 0.9,
   echoCancel: true,
   instrument: "piano",
   volume: 0.8,
 };
 
 export interface NumberSpec {
-  key: "a4" | "tolerance" | "smoothing" | "minLevelDb" | "clarity";
+  key: "a4" | "tolerance" | "smoothing" | "minLevelDb";
+  /** Set from its own control on the main screen, so the Settings list skips it. */
+  onMainScreen?: boolean;
   label: string;
   help: string;
   min: number;
@@ -62,12 +61,13 @@ export const NUMBER_SPECS: NumberSpec[] = [
   },
   {
     key: "smoothing",
-    label: "Steadiness",
-    help: "How many readings get blended before the needle moves. Higher is calmer but a little slower.",
+    label: "Smoothness",
+    help: "How many readings get blended before the needle moves. Higher is calmer; a new note still shows right away.",
     min: 1,
-    max: 15,
+    max: 30,
     step: 1,
     unit: "readings",
+    onMainScreen: true,
   },
   {
     key: "minLevelDb",
@@ -78,18 +78,11 @@ export const NUMBER_SPECS: NumberSpec[] = [
     step: 1,
     unit: "dB",
   },
-  {
-    key: "clarity",
-    label: "Pitch certainty",
-    help: "How sure the detector must be before it shows a note. Lower shows breathy notes; higher ignores more noise.",
-    min: 0.5,
-    max: 0.99,
-    step: 0.01,
-    unit: "",
-  },
 ];
 
 export const STORAGE_KEY = "vocal-trainer.settings.v1";
+/** Bumped when a default changes enough that old saved values should give way. */
+const SETTINGS_REV = 2;
 
 type Reader = Pick<Storage, "getItem">;
 type Writer = Pick<Storage, "setItem">;
@@ -111,6 +104,9 @@ export function loadSettings(storage: Reader | null = globalThis.localStorage ??
   } catch {
     saved = {};
   }
+  // Rev 2 moved the smoothness default from 5 to 15 readings; older saves
+  // pick up the new default, everything else they set is kept.
+  if (saved.rev !== SETTINGS_REV) delete saved.smoothing;
   const out: Settings = { ...DEFAULTS };
   for (const spec of NUMBER_SPECS) out[spec.key] = clampNum(saved[spec.key], spec, DEFAULTS[spec.key]);
   out.smoothing = Math.round(out.smoothing);
@@ -123,7 +119,7 @@ export function loadSettings(storage: Reader | null = globalThis.localStorage ??
 
 export function saveSettings(s: Settings, storage: Writer | null = globalThis.localStorage ?? null): void {
   try {
-    storage?.setItem(STORAGE_KEY, JSON.stringify(s));
+    storage?.setItem(STORAGE_KEY, JSON.stringify({ ...s, rev: SETTINGS_REV }));
   } catch {
     // Private browsing can refuse storage; the app still works for this visit.
   }

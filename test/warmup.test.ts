@@ -86,14 +86,26 @@ describe("Clock", () => {
 
 describe("settings", () => {
   it("fixes anything missing, broken or out of range", () => {
-    const store = { getItem: () => JSON.stringify({ a4: 9999, tolerance: "7", smoothing: 2.6, clarity: null }) };
+    const store = { getItem: () => JSON.stringify({ rev: 2, a4: 9999, tolerance: "7", smoothing: 2.6, minLevelDb: null }) };
     const s = loadSettings(store);
     expect(s.a4).toBe(466); // top of the 415-466 Hz range
     expect(s.tolerance).toBe(7);
     expect(s.smoothing).toBe(3);
-    expect(s.clarity).toBe(DEFAULTS.clarity);
+    expect(s.minLevelDb).toBe(DEFAULTS.minLevelDb);
     expect(s.instrument).toBe("piano");
     expect(loadSettings({ getItem: () => "{not json" })).toEqual(DEFAULTS);
+  });
+
+  it("moves older saves to the new smoothness default and keeps the rest", () => {
+    const old = { getItem: () => JSON.stringify({ a4: 442, smoothing: 5, clarity: 0.8 }) };
+    const s = loadSettings(old);
+    expect(s.smoothing).toBe(15);
+    expect(s.a4).toBe(442);
+    expect("clarity" in s).toBe(false);
+  });
+
+  it("defaults to 15 readings of smoothness", () => {
+    expect(DEFAULTS.smoothing).toBe(15);
   });
 
   it("round-trips through storage", () => {

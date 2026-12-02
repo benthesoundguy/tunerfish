@@ -44,6 +44,8 @@ describe("note math", () => {
 });
 
 describe("Smoother", () => {
+  const plain = { snap: false, blend: "median" as const };
+
   it("ignores one stray octave jump", () => {
     const s = new Smoother(5);
     s.push(220);
@@ -51,10 +53,32 @@ describe("Smoother", () => {
     expect(s.push(440)).toBeCloseTo(220, 6);
   });
 
-  it("follows a real note change once most readings agree", () => {
-    const s = new Smoother(3);
+  it("with snapping off, follows a note change once most readings agree", () => {
+    const s = new Smoother(3, plain);
     s.push(220);
     s.push(330);
     expect(s.push(330)).toBeCloseTo(330, 6);
+  });
+
+  it("jumps to a new note after a few agreeing readings, even with a big window", () => {
+    const s = new Smoother(15);
+    for (let k = 0; k < 15; k++) s.push(220);
+    const confirm = s.tuning.snapConfirm;
+    for (let k = 0; k < confirm - 1; k++) expect(s.push(330)).toBeCloseTo(220, 6);
+    expect(s.push(330)).toBeCloseTo(330, 6);
+  });
+
+  it("doesn't jump for readings that disagree with each other", () => {
+    const s = new Smoother(15);
+    for (let k = 0; k < 15; k++) s.push(220);
+    for (const f of [330, 440, 300, 500, 262, 392]) expect(s.push(f)).toBeCloseTo(220, 6);
+  });
+
+  it("blends a held note's wobble to its middle", () => {
+    const s = new Smoother(15);
+    let out = 0;
+    // 30 cents of wobble either side of A3
+    for (let k = 0; k < 15; k++) out = s.pushMidi(57 + 0.3 * Math.sin((2 * Math.PI * k) / 15));
+    expect(Math.abs(out - 57)).toBeLessThan(0.02);
   });
 });

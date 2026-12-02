@@ -11,7 +11,8 @@ No account, no server, nothing leaves the phone. Uploaded warmups are saved in t
 3. Sing. The big letter is the nearest note, the needle shows cents off, and the small line under it shows how loud the mic hears you.
 4. Under **Warmup**, pick the built-in five-note scale or tap **Upload MIDI** to add your own `.mid` file.
 5. Set the tempo with the slider or the +/- buttons, drag the position bar to start anywhere, and pick an instrument (piano is the default).
-6. The gear button opens settings: A4 reference (415 to 466 Hz), how close counts as in tune, smoothing, mic sensitivity, echo cancellation and playback volume. Everything is saved on the phone.
+6. The Smoothness knob beside Start sets how many readings the needle averages (1 to 30, default 15). Drag up or right to smooth it, down or left to quicken it; double-tap goes back to 15. It changes the needle live.
+7. The gear button opens settings: A4 reference (415 to 466 Hz), how close counts as in tune, mic sensitivity, echo cancellation and playback volume. Everything is saved on the phone.
 
 Tip: with the phone speaker playing the warmup, keep echo cancellation on so the tuner hears you and not the piano. With headphones you can turn it off.
 
@@ -19,7 +20,7 @@ Drum tracks in a MIDI file are skipped, since drums played on a piano just sound
 
 ## How it works
 
-- **Pitch**: `src/analysis.ts` runs the McLeod pitch method (the [pitchy](https://github.com/ianprime0509/pitchy) library) on 2048-sample frames. A sung note's loudest frequency is often an overtone, so a plain FFT peak would read the wrong octave; McLeod finds the fundamental. Readings are median-smoothed and ignored below the mic sensitivity and clarity settings.
+- **Pitch**: `src/analysis.ts` runs the McLeod pitch method (the [pitchy](https://github.com/ianprime0509/pitchy) library) on 2048-sample frames. A sung note's loudest frequency is often an overtone, so a plain FFT peak would read the wrong octave; McLeod finds the fundamental. The needle blends the last N readings (the Smoothness knob) with a mid-quantile average, which shrugs off octave slips and vibrato peaks, and jumps straight to a new note once four readings agree on it, so heavy smoothing doesn't drag between notes. There's no certainty setting: the detector's thresholds were tuned by simulation, see `docs/tuner-simulation.md` and `scripts/simulate.ts`.
 - **Warmups**: `src/warmup.ts` parses MIDI with [@tonejs/midi](https://github.com/Tonejs/Midi). `src/player.ts` schedules notes with [Tone.js](https://tonejs.github.io/) a little ahead of time. Tempo changes the playback rate (chosen BPM / the file's BPM), so the file never has to be re-read.
 - **Instruments**: `src/instruments.ts` loads samples from `public/samples/`, which are committed to the repo so the app doesn't depend on anyone else's server.
 
