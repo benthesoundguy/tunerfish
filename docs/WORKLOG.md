@@ -10,3 +10,6 @@
 - Page had also been throwing on load after the rename (picker id), which killed the tuner button. Fixed earlier today.
 - Key shift: +/-10 octaves and +/-24 half steps, separate steppers, hold to repeat, saved on the phone, notes past MIDI 0-127 skipped with a warning. key.mjs passes on iPhone 13, SE and Galaxy S9+.
 - Network: the only fetch is the built-in exercise file from the app's own origin; zero requests after the mic starts.
+
+## 2026-12-02: Start tuner froze
+Cause found by simulation: `tuner.start()` awaited `Tone.start()` (the AudioContext resume). If the phone parks the engine as the mic opens, that promise never settles, so the button stays greyed on "Start tuner" with no message. Reproduced with `HANG=1 node /root/browser/start.mjs` (resume never settles once). Fix: wait at most 1.5 s, keep nudging resume on any tap, show "Starting…" on tap and a message if audio stays paused, and keep the frame loop alive through one bad frame. Confirmed on Ben's phone 2026-12-02: the first try needed start, stop, start (likely the mic permission prompt pausing audio); after that it started on one tap.
