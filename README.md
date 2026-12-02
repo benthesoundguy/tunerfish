@@ -8,7 +8,7 @@ No account, no server, nothing leaves the phone. Uploaded exercises are saved in
 
 1. Open the app over **HTTPS** (phones only allow the microphone on secure pages).
 2. Tap **Start tuner** and allow the microphone.
-3. Sing. The big letter is the nearest note, the needle shows cents off, and the small line under it shows how loud the mic hears you.
+3. Sing. The big letter is the nearest note, the needle shows cents off, and the small line under it shows how loud the mic hears you. The green band is the in-tune range: slide sideways on the meter to widen or narrow it (1 to 50 cents either side, default 10), and double-tap the meter to go back to 10.
 4. Under **Exercise**, pick the built-in five-note scale or tap **Upload MIDI** to add your own `.mid` file.
 5. Set the tempo with the slider or the +/- buttons, drag the position bar to start anywhere, and pick an instrument (piano is the default). Hold a +/- button to keep stepping.
 6. **Key** moves the exercise up or down, up to 10 octaves and 24 half steps either way, live while it plays. The range line shows the lowest and highest note you'll hear, and **Back to the original key** undoes it. Notes shifted past the top or bottom of a piano keyboard's MIDI range are skipped, and the app tells you how many.

@@ -53,7 +53,7 @@ export const NUMBER_SPECS: NumberSpec[] = [
   {
     key: "tolerance",
     label: "In-tune range",
-    help: "How close counts as in tune, in cents either side (100 cents is a half step). Smaller is stricter.",
+    help: "How close counts as in tune, in cents either side (100 cents is a half step). Smaller is stricter. You can also slide the green band on the tuner meter.",
     min: 1,
     max: 50,
     step: 1,

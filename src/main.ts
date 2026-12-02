@@ -12,6 +12,7 @@ import { clamp, formatTime } from "./transport";
 import { inTune, noteName, prettyName } from "./pitch";
 import { clampShift, isShifted, loadShift, MAX_HALF_STEPS, MAX_OCTAVES, saveShift, semitones, shiftedRange } from "./transpose";
 import { Knob } from "./knob";
+import { ZoneBand } from "./zone";
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -46,11 +47,24 @@ let lastHeard = 0;
 let listenSince = 0;
 const PAUSED_MSG = "Your phone paused the audio. Tap anywhere on the page to wake it.";
 
+const toleranceSpec = NUMBER_SPECS.find((s) => s.key === "tolerance");
+if (!toleranceSpec) throw new Error("missing tolerance spec");
+
+// Slide sideways on the meter to set how close counts as in tune. The tuner
+// reads settings.tolerance every frame, so the colours change as you drag.
+const zoneBand = new ZoneBand($("meter"), zone, {
+  min: toleranceSpec.min,
+  max: toleranceSpec.max,
+  home: DEFAULTS.tolerance,
+  value: settings.tolerance,
+  onInput: (v) => {
+    settings.tolerance = v;
+    saveSettings(settings);
+  },
+});
+
 function drawZone(): void {
-  // The meter spans 50 cents flat to 50 cents sharp.
-  const half = clamp(settings.tolerance, 0, 50);
-  zone.style.left = `${50 - half}%`;
-  zone.style.width = `${half * 2}%`;
+  zoneBand.set(settings.tolerance);
 }
 
 function setTone(el: HTMLElement, cls: "good" | "near" | "off" | null): void {
