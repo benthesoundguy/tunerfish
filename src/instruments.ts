@@ -1,4 +1,4 @@
-// The warmup instruments. Piano is the default.
+// The exercise instruments. Piano is the default.
 // Sample files live in public/samples/<id>/ and are listed in samples.json
 // (written by scripts/fetch-samples.py).
 import * as Tone from "tone";

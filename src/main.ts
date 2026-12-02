@@ -9,7 +9,8 @@ import { DEFAULTS, NUMBER_SPECS, loadSettings, saveSettings } from "./settings";
 import { parseWarmup, warmupNameFromFile } from "./warmup";
 import { addWarmup, getWarmupData, listWarmups, removeWarmup } from "./store";
 import { clamp, formatTime } from "./transport";
-import { inTune, prettyName } from "./pitch";
+import { inTune, noteName, prettyName } from "./pitch";
+import { clampShift, isShifted, loadShift, MAX_HALF_STEPS, MAX_OCTAVES, saveShift, semitones, shiftedRange } from "./transpose";
 import { Knob } from "./knob";
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -128,7 +129,7 @@ micBtn.addEventListener("click", async () => {
 
 // ---------- warmup player ----------
 
-const warmupSel = $<HTMLSelectElement>("warmup");
+const warmupSel = $<HTMLSelectElement>("exercise");
 const fileInput = $<HTMLInputElement>("file");
 const removeBtn = $<HTMLButtonElement>("remove");
 const warmupMsg = $("warmup-msg");
@@ -176,6 +177,7 @@ function drawTransport(): void {
   durEl.textContent = formatTime(player.duration / (player.bpm / player.originalBpm));
   drawPosition();
   drawPlay();
+  drawKey();
 }
 
 function drawPosition(): void {
@@ -207,7 +209,7 @@ async function refreshWarmupList(selectId?: string): Promise<void> {
     parent.append(o);
   };
   if (saved.length) {
-    const g = group("Your warmups");
+    const g = group("Your exercises");
     for (const w of saved) add(g, w.id, w.name);
   }
   const ex = group("Built in");
@@ -221,10 +223,10 @@ async function readWarmup(id: string): Promise<{ name: string; data: ArrayBuffer
   const b = BUILT_IN.find((x) => x.id === id);
   if (b) {
     const res = await fetch(`${import.meta.env.BASE_URL}warmups/${b.file}`);
-    if (!res.ok) throw new Error("Couldn't load the built-in warmup.");
+    if (!res.ok) throw new Error("Couldn't load the built-in exercise.");
     return { name: b.name, data: await res.arrayBuffer() };
   }
-  const name = warmupSel.selectedOptions[0]?.textContent ?? "Warmup";
+  const name = warmupSel.selectedOptions[0]?.textContent ?? "Exercise";
   return { name, data: await getWarmupData(id) };
 }
 
@@ -279,7 +281,7 @@ fileInput.addEventListener("change", async () => {
       unsaved
         ? "Loaded for this visit only. This browser won't let the app keep files."
         : files.length - problems.length > 1
-          ? "Warmups saved on this phone."
+          ? "Exercises saved on this phone."
           : "Saved on this phone.",
     );
   }
@@ -290,7 +292,7 @@ fileInput.addEventListener("change", async () => {
 removeBtn.addEventListener("click", async () => {
   const id = warmupSel.value;
   if (id.startsWith("builtin:")) return;
-  const name = warmupSel.selectedOptions[0]?.textContent ?? "this warmup";
+  const name = warmupSel.selectedOptions[0]?.textContent ?? "this exercise";
   if (!confirm(`Remove "${name}" from this phone?`)) return;
   player.pause();
   await removeWarmup(id);
@@ -381,13 +383,93 @@ seek.addEventListener("change", () => {
   drawPosition();
 });
 
+/**
+ * Tap for one step; press and hold to keep stepping, faster the longer you
+ * hold. Keyboard and screen-reader clicks still step once.
+ */
+function stepper(btn: HTMLButtonElement, step: () => void): void {
+  let timer = 0;
+  const stop = () => {
+    clearTimeout(timer);
+    timer = 0;
+  };
+  btn.addEventListener("pointerdown", (e) => {
+    if (btn.disabled || e.button !== 0) return;
+    step();
+    let delay = 380;
+    const again = () => {
+      step();
+      delay = Math.max(60, delay * 0.8);
+      timer = window.setTimeout(again, delay);
+    };
+    timer = window.setTimeout(again, delay);
+  });
+  for (const ev of ["pointerup", "pointerleave", "pointercancel", "blur"]) btn.addEventListener(ev, stop);
+  btn.addEventListener("contextmenu", (e) => e.preventDefault());
+  // Pointer taps already stepped on pointerdown; only keyboard clicks (detail 0) step here.
+  btn.addEventListener("click", (e) => {
+    if (e.detail === 0) step();
+  });
+}
+
 bpmRange.addEventListener("input", () => setBpm(Number(bpmRange.value)));
-bpmDown.addEventListener("click", () => setBpm(player.bpm - 1));
-bpmUp.addEventListener("click", () => setBpm(player.bpm + 1));
+stepper(bpmDown, () => setBpm(player.bpm - 1));
+stepper(bpmUp, () => setBpm(player.bpm + 1));
 bpmReset.addEventListener("click", () => {
   player.setBpm(player.originalBpm);
   drawTransport();
 });
+
+// ---------- key shift ----------
+
+let shift = loadShift();
+const octDown = $<HTMLButtonElement>("oct-down");
+const octUp = $<HTMLButtonElement>("oct-up");
+const semiDown = $<HTMLButtonElement>("semi-down");
+const semiUp = $<HTMLButtonElement>("semi-up");
+const octOut = $<HTMLOutputElement>("oct-out");
+const semiOut = $<HTMLOutputElement>("semi-out");
+const keyRange = $<HTMLOutputElement>("key-range");
+const keyWarn = $("key-warn");
+const keyReset = $<HTMLButtonElement>("key-reset");
+
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `\u2212${-n}` : "0");
+
+function drawKey(): void {
+  octOut.textContent = signed(shift.octaves);
+  semiOut.textContent = signed(shift.halfSteps);
+  octOut.classList.toggle("on", shift.octaves !== 0);
+  semiOut.classList.toggle("on", shift.halfSteps !== 0);
+  octDown.disabled = shift.octaves <= -MAX_OCTAVES;
+  octUp.disabled = shift.octaves >= MAX_OCTAVES;
+  semiDown.disabled = shift.halfSteps <= -MAX_HALF_STEPS;
+  semiUp.disabled = shift.halfSteps >= MAX_HALF_STEPS;
+  keyReset.hidden = !isShifted(shift);
+  const w = player.loaded;
+  const r = w ? shiftedRange(w.notes, shift) : null;
+  keyRange.textContent = r ? `${prettyName(noteName(Math.max(0, r.low)))} to ${prettyName(noteName(Math.min(127, r.high)))}` : "";
+  keyWarn.hidden = !r || r.skipped === 0;
+  if (r && r.skipped > 0) {
+    keyWarn.textContent =
+      r.skipped === w!.notes.length
+        ? "That's past the edge of what can be played, so you'll hear nothing. Bring it back toward zero."
+        : `${r.skipped} of ${w!.notes.length} notes are past the edge of what can be played and will be skipped.`;
+  }
+}
+
+function setShift(next: Partial<typeof shift>): void {
+  shift = clampShift({ ...shift, ...next });
+  player.shift = semitones(shift);
+  saveShift(shift);
+  drawKey();
+}
+
+stepper(octDown, () => setShift({ octaves: shift.octaves - 1 }));
+stepper(octUp, () => setShift({ octaves: shift.octaves + 1 }));
+stepper(semiDown, () => setShift({ halfSteps: shift.halfSteps - 1 }));
+stepper(semiUp, () => setShift({ halfSteps: shift.halfSteps + 1 }));
+keyReset.addEventListener("click", () => setShift({ octaves: 0, halfSteps: 0 }));
+player.shift = semitones(shift);
 
 function drawVolume(): void {
   volRange.value = String(Math.round(settings.volume * 100));

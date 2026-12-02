@@ -12,7 +12,7 @@ export interface Settings {
   minLevelDb: number;
   /** Ask the phone to cancel its own speaker sound from the mic. */
   echoCancel: boolean;
-  /** Warmup instrument id (see instruments.ts). */
+  /** Exercise instrument id (see instruments.ts). */
   instrument: string;
   /** Warmup volume, 0 to 1. */
   volume: number;
@@ -44,7 +44,7 @@ export const NUMBER_SPECS: NumberSpec[] = [
   {
     key: "a4",
     label: "Reference pitch (A4)",
-    help: "Standard is 440. Change it to match a piano or choir tuned higher or lower. Warmups follow it too.",
+    help: "Standard is 440. Change it to match a piano or choir tuned higher or lower. Exercises follow it too.",
     min: 415,
     max: 466,
     step: 1,

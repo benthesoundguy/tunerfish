@@ -1,6 +1,6 @@
 // The tuner's core, fed synthetic voices instead of a microphone.
 import { describe, expect, it } from "vitest";
-import { PitchAnalyser, FFT_SIZE } from "../src/analysis";
+import { ANALYSIS_TUNING, PitchAnalyser, FFT_SIZE } from "../src/analysis";
 import { DEFAULTS } from "../src/settings";
 
 const RATE = 48000;
@@ -22,6 +22,11 @@ function analyser(overrides: Partial<typeof DEFAULTS> = {}) {
 }
 
 describe("PitchAnalyser", () => {
+  it("uses the setup that scored best on real singers", () => {
+    // scripts/realvoice.ts: the stricter 0.95 bar made the needle drop out on quiet phone singing.
+    expect(ANALYSIS_TUNING).toMatchObject({ blend: "median", snap: false, clarityStart: 0.9, clarityHold: 0.9 });
+  });
+
   it("finds the note being sung, not its loudest harmonic", () => {
     const r = analyser().analyse(voice(220), RATE).reading;
     expect(r?.name).toBe("A3");

@@ -201,6 +201,10 @@ button:disabled {
   padding: 0;
   font-size: 1.4rem;
   flex: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .link {
@@ -240,6 +244,65 @@ button:disabled {
 .round.play svg {
   width: 34px;
   height: 34px;
+}
+
+/* ---- key shift ---- */
+/* Side by side when there's room, stacked on narrow phones so nothing spills out of the card. */
+.shift-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 8px 10px;
+}
+
+.shift {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.shift .step {
+  width: 44px;
+  min-height: 44px;
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.shift-val {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  line-height: 1.1;
+}
+
+.shift-val output {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.shift-val output.on {
+  color: var(--accent);
+}
+
+.shift-unit {
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.key-range {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.help.warn {
+  color: var(--warn);
 }
 
 /* ---- inputs ---- */

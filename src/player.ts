@@ -1,6 +1,7 @@
 // The warmup player: schedules a parsed MIDI warmup on the chosen instrument,
 // with a tempo you can change and a position you can move, mid-play.
 import * as Tone from "tone";
+import { playable } from "./transpose";
 import { Clock, clamp, notesBetween } from "./transport";
 import { midiToFreq } from "./pitch";
 import type { LoadedInstrument, Voice } from "./instruments";
@@ -30,6 +31,8 @@ export class Player {
   private readonly out = new Tone.Volume(0).toDestination();
   /** Reference pitch for A4, so warmups match the tuner. */
   a4 = 440;
+  /** Key shift in half steps, applied to every note as it is scheduled. */
+  shift = 0;
   onEnded: (() => void) | null = null;
 
   get loaded(): Warmup | null {
@@ -129,7 +132,14 @@ export class Player {
     if (horizon > this.scheduledTo) {
       for (const n of notesBetween(w.notes, this.scheduledTo, horizon)) {
         const t = Math.max(now, this.clock.toAudioTime(n.time));
-        seg.voice.triggerAttackRelease(midiToFreq(n.midi, this.a4), n.duration / this.clock.rate, t, n.velocity);
+        const midi = n.midi + this.shift;
+        if (!playable(midi)) continue;
+        try {
+          seg.voice.triggerAttackRelease(midiToFreq(midi, this.a4), n.duration / this.clock.rate, t, n.velocity);
+        } catch (err) {
+          // One unplayable note must never stop the exercise.
+          console.warn("skipped a note", midi, err);
+        }
       }
       this.scheduledTo = horizon;
     }

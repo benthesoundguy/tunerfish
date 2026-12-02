@@ -49,5 +49,5 @@ export function parseWarmup(data: ArrayBuffer | Uint8Array, name: string): Warmu
 /** File name without the .mid / .midi ending, tidied for a menu. */
 export function warmupNameFromFile(fileName: string): string {
   const base = fileName.replace(/\.(mid|midi|kar)$/i, "").replace(/[_]+/g, " ").trim();
-  return base || "Untitled warmup";
+  return base || "Untitled exercise";
 }

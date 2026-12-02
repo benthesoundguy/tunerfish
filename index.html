@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#14161c" />
     <meta name="color-scheme" content="dark" />
-    <meta name="description" content="A tuner for your voice, plus a MIDI warmup player." />
+    <meta name="description" content="A tuner for your voice, plus a MIDI exercise player." />
     <title>Vocal Trainer</title>
     <link rel="icon" href="data:," />
   </head>
@@ -37,8 +37,8 @@
         <p id="mic-msg" class="msg" hidden></p>
       </section>
 
-      <section class="card" aria-label="Warmup">
-        <h2>Warmup</h2>
+      <section class="card" aria-label="Exercise">
+        <h2>Exercise</h2>
         <div class="field">
           <input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Playback position" />
           <div class="row between small muted"><span id="pos">0:00</span><span id="dur">0:00</span></div>
@@ -54,8 +54,8 @@
         </div>
 
         <label class="field">
-          <span class="label">Warmup</span>
-          <select id="warmup"></select>
+          <span class="label">Exercise</span>
+          <select id="exercise"></select>
         </label>
         <div class="row gap">
           <label class="btn" for="file">Upload MIDI</label>
@@ -77,6 +77,24 @@
             <button id="bpm-up" class="step" type="button" aria-label="Faster">+</button>
           </div>
           <button id="bpm-reset" class="link" type="button">Back to the file's tempo (<span id="bpm-file">120</span> BPM)</button>
+        </div>
+
+        <div class="field" id="key-field">
+          <div class="row between"><span class="label">Key</span><output id="key-range" class="key-range"></output></div>
+          <div class="shift-grid">
+            <div class="shift" role="group" aria-label="Octaves">
+              <button id="oct-down" class="step" type="button" aria-label="Down an octave">&minus;</button>
+              <div class="shift-val"><output id="oct-out">0</output><span class="shift-unit">octaves</span></div>
+              <button id="oct-up" class="step" type="button" aria-label="Up an octave">+</button>
+            </div>
+            <div class="shift" role="group" aria-label="Half steps">
+              <button id="semi-down" class="step" type="button" aria-label="Down a half step">&minus;</button>
+              <div class="shift-val"><output id="semi-out">0</output><span class="shift-unit">half steps</span></div>
+              <button id="semi-up" class="step" type="button" aria-label="Up a half step">+</button>
+            </div>
+          </div>
+          <span id="key-warn" class="help warn" hidden></span>
+          <button id="key-reset" class="link" type="button">Back to the original key</button>
         </div>
 
         <label class="field">
@@ -107,7 +125,7 @@
         <input id="echo" type="checkbox" />
         <span>
           <span class="label">Echo cancellation</span>
-          <span class="help">Keeps the tuner from hearing the warmup through the phone's own speaker. Turn it off with headphones if held notes sound choppy.</span>
+          <span class="help">Keeps the tuner from hearing the exercise through the phone's own speaker. Turn it off with headphones if held notes sound choppy.</span>
         </span>
       </label>
       <button id="reset-settings" class="btn ghost wide" type="button">Reset tuner settings</button>

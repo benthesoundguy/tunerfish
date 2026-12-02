@@ -47,7 +47,7 @@ describe("parseWarmup", () => {
 
   it("tidies file names for the menu", () => {
     expect(warmupNameFromFile("lip_trill_scale.MID")).toBe("lip trill scale");
-    expect(warmupNameFromFile(".mid")).toBe("Untitled warmup");
+    expect(warmupNameFromFile(".mid")).toBe("Untitled exercise");
   });
 });
 

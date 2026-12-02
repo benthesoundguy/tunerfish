@@ -2,7 +2,7 @@
   "name": "vocal-trainer",
   "version": "0.1.0",
   "private": true,
-  "description": "Phone-first browser app for singers: a live pitch tuner plus a MIDI warmup player.",
+  "description": "Phone-first browser app for singers: a live pitch tuner plus a MIDI exercise player.",
   "type": "module",
   "scripts": {
     "dev": "vite --host",

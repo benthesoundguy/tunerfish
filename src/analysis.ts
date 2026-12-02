@@ -42,13 +42,21 @@ export interface AnalysisTuning extends SmootherTuning {
 }
 
 /**
- * Fixed by simulation (scripts/simulate.ts, results in docs/tuner-simulation.md),
- * not a setting: there's one best answer, so the singer never has to find it.
+ * Not a setting: there's one best answer, so the singer never has to find it.
+ *
+ * Picked on real singers (scripts/realvoice.ts: 40 vocadito recordings, clean
+ * and quiet-with-room-noise). A plain median with one 0.9 confidence bar beat
+ * every snapping and two-level-confidence variant. The 0.95 bar the synthetic
+ * simulation chose read only 57% of quiet phone singing against 68% here, so
+ * the needle kept dropping out. The snapping smoother stays available for
+ * experiments but is off.
  */
 export const ANALYSIS_TUNING: AnalysisTuning = {
   ...SMOOTHER_TUNING,
-  clarityStart: 0.95,
-  clarityHold: 0.6,
+  blend: "median",
+  snap: false,
+  clarityStart: 0.9,
+  clarityHold: 0.9,
 };
 
 export class PitchAnalyser {

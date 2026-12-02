@@ -62,7 +62,7 @@ export async function getWarmupData(id: string): Promise<ArrayBuffer> {
   if (mem) return mem.data;
   const db = await openDb();
   const row = db ? await run<Row | undefined>(db, "readonly", (s) => s.get(id)) : undefined;
-  if (!row) throw new Error("That warmup isn't saved on this phone any more.");
+  if (!row) throw new Error("That exercise isn't saved on this phone any more.");
   return row.data;
 }
 
