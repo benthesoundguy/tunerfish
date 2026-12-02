@@ -43,6 +43,8 @@ const levelEl = $("level");
 const micBtn = $<HTMLButtonElement>("mic");
 const micMsg = $("mic-msg");
 let lastHeard = 0;
+let listenSince = 0;
+const PAUSED_MSG = "Your phone paused the audio. Tap anywhere on the page to wake it.";
 
 function drawZone(): void {
   // The meter spans 50 cents flat to 50 cents sharp.
@@ -67,6 +69,12 @@ tuner.onFrame = ({ reading, level }: Frame) => {
     return;
   }
   const now = performance.now();
+  // Say so when the phone holds the audio engine paused, instead of a silent tuner.
+  if (!tuner.audioRunning) {
+    if (now - listenSince > 2000 && micMsg.textContent !== PAUSED_MSG) showMicMsg(PAUSED_MSG, true);
+  } else if (micMsg.textContent === PAUSED_MSG) {
+    showMicMsg(null);
+  }
   if (!reading) {
     if (now - lastHeard > 600) {
       noteEl.classList.add("stale");
@@ -112,11 +120,13 @@ micBtn.addEventListener("click", async () => {
     return;
   }
   micBtn.disabled = true;
+  micBtn.textContent = "Starting\u2026";
   showMicMsg(null);
   try {
     setAudioSession("auto");
     await tuner.start();
     lastHeard = 0;
+    listenSince = performance.now();
     centsEl.textContent = "Listening\u2026";
   } catch (err) {
     showMicMsg((err as Error).message, true);
@@ -126,6 +136,10 @@ micBtn.addEventListener("click", async () => {
     syncWakeLock();
   }
 });
+
+tuner.onError = (err) => showMicMsg(`Tuner hiccup: ${err.message}`, true);
+// Any tap can restart audio the phone paused (only a tap is allowed to).
+document.addEventListener("pointerdown", () => tuner.wake(), { capture: true, passive: true });
 
 // ---------- warmup player ----------
 

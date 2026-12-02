@@ -13,6 +13,8 @@ export class Tuner {
   private readonly buf = new Float32Array(FFT_SIZE);
   private readonly pitch: PitchAnalyser;
   onFrame: ((f: Frame) => void) | null = null;
+  /** A failure after start (a bad buffer, say). The loop keeps running. */
+  onError: ((err: Error) => void) | null = null;
 
   constructor(public settings: TunerSettings) {
     this.pitch = new PitchAnalyser(settings, FFT_SIZE);
@@ -20,6 +22,17 @@ export class Tuner {
 
   get listening(): boolean {
     return this.stream !== null;
+  }
+
+  /** False while the phone has the audio engine paused; the mic hears nothing then. */
+  get audioRunning(): boolean {
+    return this.analyser?.context.state === "running";
+  }
+
+  /** Call from any tap: a paused audio engine may only restart inside a tap. */
+  wake(): void {
+    const ctx = this.analyser?.context as AudioContext | undefined;
+    if (ctx && ctx.state !== "running") void ctx.resume().catch(() => {});
   }
 
   /** Call from a tap. Throws an Error with a message fit to show the singer. */
@@ -53,7 +66,10 @@ export class Tuner {
       if (name === "NotFoundError") throw new Error("No microphone was found.");
       throw new Error("Couldn't open the microphone.");
     }
-    await started;
+    // iPhone can park the audio engine ("interrupted") as the mic opens, and
+    // then its resume promise never settles. Waiting on it froze the Start
+    // button, so wait a moment at most, then carry on and keep nudging it.
+    await Promise.race([started.catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
     const ctx = Tone.getContext().rawContext as AudioContext;
     this.stream = stream;
     this.source = ctx.createMediaStreamSource(stream);
@@ -62,6 +78,7 @@ export class Tuner {
     this.analyser.smoothingTimeConstant = 0;
     this.source.connect(this.analyser);
     this.pitch.reset();
+    this.wake();
     this.loop();
   }
 
@@ -85,8 +102,13 @@ export class Tuner {
   private loop = (): void => {
     const a = this.analyser;
     if (!a) return;
-    a.getFloatTimeDomainData(this.buf);
-    this.onFrame?.(this.pitch.analyse(this.buf, a.context.sampleRate));
+    // Schedule the next frame first, so one bad frame can't stop the tuner.
     this.raf = requestAnimationFrame(this.loop);
+    try {
+      a.getFloatTimeDomainData(this.buf);
+      this.onFrame?.(this.pitch.analyse(this.buf, a.context.sampleRate));
+    } catch (err) {
+      this.onError?.(err instanceof Error ? err : new Error(String(err)));
+    }
   };
 }
